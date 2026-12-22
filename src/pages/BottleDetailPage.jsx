@@ -1,0 +1,273 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import BottleCard from '../components/BottleCard.jsx';
+import BottleImage from '../components/BottleImage.jsx';
+import FillBar from '../components/FillBar.jsx';
+import { ConfirmModal } from '../components/Modal.jsx';
+import ScoreBadge from '../components/ScoreBadge.jsx';
+import StatusPill from '../components/StatusPill.jsx';
+import { useToast } from '../components/Toast.jsx';
+import TypeBadge from '../components/TypeBadge.jsx';
+import Starburst from '../components/decor/Starburst.jsx';
+import { typeColor } from '../config.js';
+import { useCollection } from '../hooks/useCollection.jsx';
+import { lastCollectionPath } from '../hooks/useCollectionQuery.js';
+import { formatAbv, formatAge, formatCurrency, formatDate, formatProof, formatSize, todayISO } from '../utils/format.js';
+import { getScoreBand } from '../utils/score.js';
+import { sortBottles } from '../utils/sort.js';
+import NotFoundPage from './NotFoundPage.jsx';
+
+function Spec({ label, value }) {
+  return (
+    <div className="spec">
+      <dt>{label}</dt>
+      <dd>{value || '—'}</dd>
+    </div>
+  );
+}
+
+export default function BottleDetailPage() {
+  const { id } = useParams();
+  const { bottles, getBottle, removeBottle, updateBottle } = useCollection();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [celebrate, setCelebrate] = useState(0);
+  const bottle = getBottle(id);
+
+  const related = useMemo(
+    () =>
+      bottle
+        ? sortBottles(
+            bottles.filter((b) => b.distillery === bottle.distillery && b.id !== bottle.id),
+            'score',
+            'desc'
+          ).slice(0, 4)
+        : [],
+    [bottles, bottle]
+  );
+
+  if (!bottle) return <NotFoundPage message="That bottle isn't on the shelf." />;
+
+  const band = getScoreBand(bottle.score);
+  const back = lastCollectionPath();
+
+  /** Save a quick update. Says so and returns false if it couldn't be saved. */
+  const quickUpdate = (data) => {
+    const result = updateBottle(bottle.id, data, { warn: true });
+    if (!result.ok) toast(result.error, { tone: 'error' });
+    return result.ok;
+  };
+  const crackOpen = () => {
+    if (!quickUpdate({ status: 'Open', fillLevel: 95, dateOpened: bottle.dateOpened || todayISO() })) return;
+    setCelebrate((c) => c + 1);
+    toast(`Cracked open ${bottle.name}. Cheers!`);
+  };
+  const logPour = () => {
+    const next = Math.max(0, (bottle.fillLevel ?? 100) - 5);
+    if (next === 0) {
+      if (!quickUpdate({ status: 'Empty', fillLevel: 0 })) return;
+      toast('That was the last pour — marked Empty.');
+    } else {
+      if (!quickUpdate({ fillLevel: next })) return;
+      toast(`Poured one. ${next}% left.`);
+    }
+  };
+  const killBottle = () => {
+    if (!quickUpdate({ status: 'Empty', fillLevel: 0 })) return;
+    toast(`${bottle.name} is officially killed. RIP.`);
+  };
+
+  return (
+    <article className="page page-detail" style={{ '--tint': typeColor(bottle.type) }}>
+      <nav className="detail-nav" aria-label="Breadcrumb">
+        <Link to={back} className="back-link">
+          ← Back to collection
+        </Link>
+      </nav>
+
+      <div className="detail-layout">
+        <div className="detail-media">
+          <div className="detail-media__frame">
+            <div className="detail-media__sun" aria-hidden="true" />
+            <Starburst size={420} points={16} color="var(--mustard)" className="detail-media__burst" />
+            <BottleImage bottle={bottle} className="detail-media__img" key={`${bottle.status}-${celebrate}`} />
+            {celebrate > 0 && (
+              <div className="celebrate" key={celebrate} aria-hidden="true">
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <span key={i} style={{ '--a': `${i * 30}deg` }} />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="detail-info">
+          <div className="detail-badges">
+            <TypeBadge type={bottle.type} />
+            <StatusPill status={bottle.status} />
+            {bottle.favorite && <span className="chip chip--fav">★ Favorite</span>}
+            {bottle.wouldRebuy && <span className="chip chip--rebuy">↻ Would rebuy</span>}
+          </div>
+          <h1 className="detail-title">{bottle.name}</h1>
+          <p className="detail-sub">
+            {bottle.distillery}
+            {bottle.brand && bottle.brand !== bottle.distillery && <> · {bottle.brand}</>}
+            {bottle.origin && <> · {bottle.origin}</>}
+          </p>
+
+          <div className="detail-score">
+            <ScoreBadge score={bottle.score} size="xl" animate />
+            <div>
+              <p className="detail-score__band" style={{ '--band': bottle.score == null ? undefined : band.color }}>
+                {band.label}
+              </p>
+              <p className="muted">{bottle.score == null ? 'Pour one and give it a score.' : 'out of 100'}</p>
+            </div>
+          </div>
+
+          {bottle.status === 'Open' && (
+            <div className="detail-fill">
+              <FillBar level={bottle.fillLevel} showLabel />
+            </div>
+          )}
+
+          <div className="quick-actions" aria-label="Quick updates">
+            {bottle.status === 'Sealed' && (
+              <button type="button" className="btn btn-accent" onClick={crackOpen}>
+                ✦ Crack it open
+              </button>
+            )}
+            {bottle.status === 'Open' && (
+              <>
+                <button type="button" className="btn btn-accent" onClick={logPour}>
+                  🥃 Log a pour (−5%)
+                </button>
+                <button type="button" className="btn btn-ghost" onClick={killBottle}>
+                  Mark empty
+                </button>
+              </>
+            )}
+          </div>
+
+          <dl className="spec-grid">
+            <Spec label="Distillery" value={bottle.distillery} />
+            <Spec label="Type" value={bottle.type} />
+            <Spec label="Subtype" value={bottle.subtype} />
+            {bottle.type === 'Bourbon' && <Spec label="Mash bill" value={bottle.mashBill} />}
+            <Spec label="Origin" value={bottle.origin} />
+            <Spec label="Proof (ABV)" value={`${formatProof(bottle.proof)} (${formatAbv(bottle.proof)})`} />
+            <Spec label="Age" value={formatAge(bottle.age, { long: true })} />
+            <Spec label="Size" value={formatSize(bottle.sizeMl)} />
+          </dl>
+
+          <h2 className="section-title">Purchase</h2>
+          <dl className="spec-grid spec-grid--3">
+            <Spec label="Price" value={formatCurrency(bottle.price)} />
+            <Spec label="Purchased" value={formatDate(bottle.purchaseDate)} />
+            <Spec label="From" value={bottle.purchasedFrom} />
+            {bottle.dateOpened && <Spec label="Opened" value={formatDate(bottle.dateOpened)} />}
+            <Spec label="Added" value={formatDate(bottle.dateAdded)} />
+          </dl>
+        </div>
+      </div>
+
+      <section className="tasting" aria-labelledby="tasting-heading">
+        <h2 id="tasting-heading" className="section-title">
+          Tasting Notes
+        </h2>
+        <div className="tasting-grid">
+          {[
+            ['Nose', bottle.nose, '◐'],
+            ['Palate', bottle.palate, '◑'],
+            ['Finish', bottle.finish, '◒'],
+          ].map(([label, text, icon], i) => (
+            <div className="tasting-card" key={label} style={{ '--i': i }}>
+              <h3>
+                <span aria-hidden="true" className="tasting-card__icon">
+                  {icon}
+                </span>{' '}
+                {label}
+              </h3>
+              <p>{text || <span className="muted">No notes yet.</span>}</p>
+            </div>
+          ))}
+        </div>
+        {bottle.notes && (
+          <blockquote className="detail-notes">
+            <p>{bottle.notes}</p>
+          </blockquote>
+        )}
+        {bottle.tags?.length > 0 && (
+          <ul className="tag-list" aria-label="Tags">
+            {bottle.tags.map((t) => (
+              <li key={t}>
+                <Link className="chip" to={`/?tag=${encodeURIComponent(t)}`}>
+                  {t}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <div className="detail-actions">
+        <Link to={`/bottle/${encodeURIComponent(bottle.id)}/edit`} className="btn btn-primary">
+          ✎ Edit
+        </Link>
+        <button type="button" className="btn btn-danger-outline" onClick={() => {
+            setDeleteError('');
+            setConfirmDelete(true);
+          }}>
+          Delete
+        </button>
+        <Link to={back} className="btn btn-secondary">
+          ← Back to collection
+        </Link>
+      </div>
+
+      {related.length > 0 && (
+        <section className="related" aria-labelledby="related-heading">
+          <h2 id="related-heading" className="section-title">
+            More from {bottle.distillery}
+          </h2>
+          <ul className="bottle-grid bottle-grid--row">
+            {related.map((b, i) => (
+              <li key={b.id}>
+                <BottleCard bottle={b} index={i} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <ConfirmModal
+        open={confirmDelete}
+        title="Delete this bottle?"
+        confirmLabel="Delete bottle"
+        danger
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => {
+          const result = removeBottle(bottle.id);
+          if (!result.ok) {
+            setDeleteError(result.error);
+            return;
+          }
+          toast(`Deleted ${bottle.name}`, { tone: 'info' });
+          navigate(back);
+        }}
+      >
+        <p>
+          <strong>{bottle.name}</strong> and its tasting notes will be removed from your collection. This can’t be undone (unless you
+          have an export).
+        </p>
+        {deleteError && (
+          <p className="form-error" role="alert">
+            {deleteError}
+          </p>
+        )}
+      </ConfirmModal>
+    </article>
+  );
+}

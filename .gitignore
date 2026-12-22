@@ -1,0 +1,16 @@
+node_modules
+dist
+.DS_Store
+*.local
+coverage
+
+# Private collection data. Exports downloaded from the site (or the old one) hold
+# prices, notes and photos, so keep them out of Git when they sit in this folder.
+# The leading slash means "project root only": src/data/bottles.json, which the
+# site is built from, is still committed.
+/bourbon_tater*.json
+/bottles*.json
+/whiskey-tater*.json
+/whiskey-tater*.txt
+/whiskeyCollection*
+/*.csv

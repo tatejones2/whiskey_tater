@@ -1,0 +1,78 @@
+/* ─────────────────────────────────────────────────────────
+   Whiskey Tater — Mid-Century Modern design tokens
+   ───────────────────────────────────────────────────────── */
+:root {
+  /* Palette (from the spec) */
+  --cream: #f4ebd9; /* page background */
+  --paper: #fbf6ec; /* cards */
+  --walnut: #5c3a21; /* primary text, header */
+  --teak: #a0522d; /* primary accent / buttons */
+  --mustard: #e1a730; /* highlights, score 90+ */
+  --burnt-orange: #d9622b; /* secondary accent */
+  --avocado: #7a8b3d; /* success / "Open" */
+  --teal: #2e7d7a; /* links / "Sealed" */
+  --charcoal: #2b2b2b; /* headings */
+  --muted: #8c7b6b; /* secondary text, "Empty" */
+  --jp-red: #b5473a; /* Japanese badge */
+  --teal-light: #7fc4bf;
+
+  /* Semantic roles (swapped by the lounge theme) */
+  --bg: var(--cream);
+  --surface: var(--paper);
+  --surface-2: #efe3cc;
+  --text: var(--walnut);
+  --heading: var(--charcoal);
+  --text-soft: #7a6553;
+  --link: var(--teal);
+  --line: rgba(92, 58, 33, 0.14);
+  --line-strong: rgba(92, 58, 33, 0.28);
+  --header-bg: var(--walnut);
+  --header-text: var(--cream);
+  --focus: var(--teal);
+  --danger: #b5473a;
+  --on-accent: #fffaf0;
+
+  --shadow-sm: 0 1px 2px rgba(92, 58, 33, 0.08), 0 2px 6px rgba(92, 58, 33, 0.06);
+  --shadow: 0 2px 4px rgba(92, 58, 33, 0.06), 0 10px 24px -6px rgba(92, 58, 33, 0.18);
+  --shadow-lift: 0 4px 8px rgba(92, 58, 33, 0.08), 0 22px 40px -12px rgba(92, 58, 33, 0.32);
+
+  /* Type */
+  --font-display: 'Josefin Sans', 'Futura', 'Century Gothic', system-ui, sans-serif;
+  --font-script: 'Yellowtail', 'Brush Script MT', cursive;
+  --font-body: 'DM Sans', 'Work Sans', system-ui, -apple-system, sans-serif;
+  --font-num: 'Outfit', 'DM Sans', system-ui, sans-serif;
+
+  /* Shape & motion */
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-pill: 999px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --container: 1320px;
+
+  color-scheme: light;
+}
+
+/* Optional dark "walnut lounge" theme */
+:root[data-theme='lounge'] {
+  --paper: #2c1f15;
+  --bg: #1c130c;
+  --surface: #2a1d13;
+  --surface-2: #35261a;
+  --text: #f1e4cc;
+  --heading: #fbf2e0;
+  --text-soft: #c2ad92;
+  --muted: #a8957f;
+  --link: #6fc0ba;
+  --teal: #3a9d98;
+  --line: rgba(241, 228, 204, 0.12);
+  --line-strong: rgba(241, 228, 204, 0.24);
+  --header-bg: #120c07;
+  --header-text: #f4ebd9;
+  --focus: var(--mustard);
+  --danger: #e0705f;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow: 0 2px 4px rgba(0, 0, 0, 0.3), 0 12px 28px -8px rgba(0, 0, 0, 0.6);
+  --shadow-lift: 0 6px 12px rgba(0, 0, 0, 0.35), 0 26px 44px -12px rgba(0, 0, 0, 0.75);
+  color-scheme: dark;
+}

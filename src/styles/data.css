@@ -1,0 +1,51 @@
+/* ═════════ Saved-data notices and backup status ═════════ */
+.recovery-notice {
+  background: var(--surface);
+  color: var(--text);
+  border-bottom: 3px solid var(--danger);
+}
+.recovery-notice__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.25rem;
+  padding-block: 0.8rem;
+}
+.recovery-notice p {
+  margin: 0;
+  flex: 1 1 24rem;
+  font-size: 0.93rem;
+}
+.recovery-notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.backup-status {
+  margin: 0.75rem 0 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--avocado);
+}
+.backup-status.is-due {
+  border-left-color: var(--mustard);
+}
+.data-menu__note {
+  margin: 0.75rem 0 0;
+  font-size: 0.88rem;
+}
+
+.backup-nudge {
+  margin: 1rem 0 0;
+  font-size: 0.88rem;
+  color: var(--text-soft);
+}
+
+.toast--error {
+  border-color: var(--danger);
+  border-radius: var(--radius);
+}
+.toast--error .toast__icon {
+  color: var(--danger);
+  animation: none;
+}
