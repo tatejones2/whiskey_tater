@@ -45,6 +45,8 @@ export default function Header() {
             </span>
             Pour Tonight
           </button>
+        </nav>
+        <div className="header-actions">
           <button
             type="button"
             className="icon-btn theme-btn"
@@ -68,7 +70,7 @@ export default function Header() {
           <NavLink to="/add" className="btn btn-primary btn-add">
             <span aria-hidden="true">+</span> Add Bottle
           </NavLink>
-        </nav>
+        </div>
       </div>
       <PourTonight open={pourOpen} onClose={() => setPourOpen(false)} />
     </header>

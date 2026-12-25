@@ -14,7 +14,7 @@ export default function Toolbar({ query, onOpenFilters }) {
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
           </svg>
-          Filters
+          <span className="filters-btn__label">Filters</span>
           {n > 0 && (
             <span className="count-dot num" aria-label={`${n} active`}>
               {n}
