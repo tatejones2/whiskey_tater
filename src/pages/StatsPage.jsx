@@ -10,7 +10,7 @@ import { useCountUp } from '../hooks/useCountUp.js';
 import { formatCurrency, isBlank } from '../utils/format.js';
 import { averageScore } from '../utils/score.js';
 import { distilleryKey, distilleryLabels, mergedDistilleries } from '../utils/distillery.js';
-import { scoreBuckets, spending } from '../utils/stats.js';
+import { bestValue, scoreBuckets, spending } from '../utils/stats.js';
 import { sortBottles } from '../utils/sort.js';
 
 const STATUS_COLORS = { Sealed: 'var(--teal)', Open: 'var(--avocado)', Empty: 'var(--muted)' };
@@ -162,6 +162,7 @@ export default function StatsPage() {
       distilleries,
       merged: mergedDistilleries(bottles),
       top: sortBottles(rated, 'score', 'desc').slice(0, 5),
+      value: bestValue(bottles),
       recent: sortBottles(bottles, 'dateAdded', 'desc').slice(0, 5),
       favorites: bottles.filter((b) => b.favorite).length,
     };
@@ -237,6 +238,31 @@ export default function StatsPage() {
               ))}
             </ol>
           </section>
+
+          {s.value.top.length > 0 && (
+            <section className="stats-row" aria-labelledby="value-heading">
+              <h2 id="value-heading" className="section-title">
+                $ Best value
+              </h2>
+              <p className="stats-note">
+                Points per $10: score ÷ price × 10.
+                {s.value.left > 0 && ` ${s.value.left} ${s.value.left === 1 ? 'bottle has' : 'bottles have'} no score or price, so ${s.value.left === 1 ? 'it’s' : 'they’re'} left out.`}
+              </p>
+              <ol className="value-list">
+                {s.value.top.map(({ bottle: b, value }) => (
+                  <li key={b.id}>
+                    <Link to={`/bottle/${encodeURIComponent(b.id)}`} className="value-list__name">
+                      {b.name}
+                    </Link>
+                    <span className="value-list__math num">
+                      {b.score} pts · {formatCurrency(b.price)}
+                    </span>
+                    <strong className="value-list__value num">{value.toFixed(1)}</strong>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
 
           <section className="stats-row" aria-labelledby="recent-heading">
             <h2 id="recent-heading" className="section-title">

@@ -6,6 +6,18 @@ import { isBlank, makeId, todayISO } from '../utils/format.js';
 import { normalizeCollection } from '../utils/normalize.js';
 import { isPhotoMarker } from '../utils/photos.js';
 import { readCollection, readCorruptCopies, readRaw, removeRaw, writeRaw } from '../utils/storage.js';
+import { cleanWishlist, WISHLIST_KEY } from '../utils/wishlist.js';
+
+/** The saved wishlist. `damaged` is the raw text when it couldn't be read. */
+function readWishlist() {
+  const raw = readRaw(WISHLIST_KEY);
+  if (raw === null) return { items: [] };
+  try {
+    return { items: cleanWishlist(JSON.parse(raw)) };
+  } catch {
+    return { items: [], damaged: raw };
+  }
+}
 
 /*
  * The ONLY place the app changes collection data (storage details: utils/storage.js).
@@ -58,6 +70,7 @@ export function CollectionProvider({ children }) {
   const [state, setState] = useState(load);
   const [backup, setBackup] = useState(() => loadBackup(state.raw));
   const [storageError, setStorageError] = useState(null);
+  const [wishlist, setWishlist] = useState(() => readWishlist().items);
 
   // The latest values, available immediately (React state only updates on the next
   // render, too late for a second change made in the same tick).
@@ -82,6 +95,7 @@ export function CollectionProvider({ children }) {
         apply(next.damage?.unreadable ? { ...next, bottles } : next);
       }
       if (e.key === null || e.key === BACKUP_KEY) applyBackup(loadBackup(readRaw()));
+      if (e.key === null || e.key === WISHLIST_KEY) setWishlist(readWishlist().items);
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -163,6 +177,23 @@ export function CollectionProvider({ children }) {
     [commit]
   );
 
+  /** `updater` gets the latest saved wishlist and returns the new one. Writes first, like bottles. */
+  const saveWishlist = useCallback(
+    (updater) => {
+      const cur = readWishlist();
+      // Never overwrite a wishlist that couldn't be read without keeping a copy of it.
+      if (cur.damaged && writeRaw(cur.damaged, `${WISHLIST_KEY}.corrupt`)) return { ok: false, error: BLOCKED };
+      const next = cleanWishlist(updater(cur.items));
+      const error = writeRaw(JSON.stringify(next), WISHLIST_KEY);
+      if (error) return { ok: false, error };
+      setWishlist(next);
+      changed();
+      return { ok: true };
+    },
+    [changed]
+  );
+  const latestWishlist = useCallback(() => readWishlist().items, []);
+
   /** The newest saved bottles, including any change from another tab that isn't on screen yet. */
   const latestBottles = useCallback(() => sync().bottles, [sync]);
 
@@ -214,6 +245,9 @@ export function CollectionProvider({ children }) {
   const value = useMemo(
     () => ({
       bottles: state.bottles,
+      wishlist,
+      saveWishlist,
+      latestWishlist,
       isCustomized: state.customized,
       hasSamples: state.bottles.some((b) => b.sample),
       storageError,
@@ -237,7 +271,8 @@ export function CollectionProvider({ children }) {
     }),
     [
       state, storageError, recovery, backup, getBottle, addBottle, updateBottle, removeBottle, replaceAll,
-      latestBottles, resetToRepo, previewImport, markExported, releaseDamaged, discardDamaged,
+      latestBottles, resetToRepo, previewImport, markExported, releaseDamaged, discardDamaged, wishlist, saveWishlist,
+      latestWishlist,
     ]
   );
 

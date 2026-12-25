@@ -3,7 +3,7 @@ import { within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   PHOTO_A, PHOTO_B, PHOTO_MARKER, button, chooseImport, click, exportFile, makeBeta, makeBottle, openSite, raw,
-  replaceCollection, setupBrowser, stored, teardownBrowser,
+  replaceCollection, setupBrowser, stored, teardownBrowser, logPour,
 } from './app.jsx';
 
 beforeEach(setupBrowser);
@@ -21,7 +21,7 @@ const expectBackupStatus = (expected) => {
 };
 const pour = async () => {
   await openSite('/bottle/test-alpha-2025');
-  click(button(/Log a pour/));
+  logPour();
   await openSite('/stats');
 };
 
@@ -62,8 +62,8 @@ describe('backup reminder', () => {
     await openSite('/stats', [makeBottle()]);
     await exportFile(/Export JSON/);
     await openSite('/bottle/test-alpha-2025');
-    click(button(/Log a pour/));
-    click(button(/Log a pour/));
+    logPour();
+    logPour();
     await openSite('/stats');
     expect(dataSection()).toMatch(/\. 2 changes since then aren’t in it/);
   });

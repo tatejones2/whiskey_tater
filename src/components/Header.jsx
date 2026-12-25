@@ -39,6 +39,9 @@ export default function Header() {
           <NavLink to="/stats" className="nav-link">
             Stats
           </NavLink>
+          <NavLink to="/wishlist" className="nav-link">
+            Wishlist
+          </NavLink>
           <button type="button" className="nav-link nav-link--btn pour-btn" onClick={() => setPourOpen(true)}>
             <span aria-hidden="true" className="pour-btn__icon">
               ✦

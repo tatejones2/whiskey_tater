@@ -1,6 +1,7 @@
 import { STORAGE_KEY } from '../config.js';
 import { isBlank, makeId } from './format.js';
 import { normalizeStatus, normalizeType, toISODate, toNumber, toTags } from './normalize.js';
+import { cleanPours, poursAreClean } from './pour.js';
 
 /*
  * Low-level access to the saved collection: reading, writing, checking records,
@@ -76,7 +77,7 @@ const DATE_FIELDS = ['purchaseDate', 'dateOpened', 'dateAdded'];
 
 /** A missing value written as null is harmless: leave the field out rather than calling it damage. */
 function withoutNulls(b) {
-  const nulls = [...TEXT_FIELDS, 'tags'].filter((k) => b[k] === null);
+  const nulls = [...TEXT_FIELDS, 'tags', 'pours'].filter((k) => b[k] === null);
   if (!nulls.length) return b;
   const out = { ...b };
   nulls.forEach((k) => delete out[k]);
@@ -100,6 +101,7 @@ function repairFields(b) {
   if (b.tags !== undefined && !(Array.isArray(b.tags) && b.tags.every((t) => typeof t === 'string'))) {
     fixes.tags = Array.isArray(b.tags) ? toTags(b.tags.filter((t) => typeof t !== 'object')) : typeof b.tags === 'object' ? [] : toTags(b.tags);
   }
+  if (b.pours !== undefined && !poursAreClean(b.pours)) fixes.pours = cleanPours(b.pours);
   return Object.keys(fixes).length ? { ...b, ...fixes } : b;
 }
 

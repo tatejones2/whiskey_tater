@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { button, click, makeBottle, openSite, setupBrowser, stored, teardownBrowser } from './app.jsx';
+import { button, click, makeBottle, openSite, setupBrowser, stored, teardownBrowser, logPour } from './app.jsx';
 
 beforeEach(setupBrowser);
 afterEach(teardownBrowser);
@@ -41,7 +41,7 @@ describe('Pour Tonight', () => {
 describe('Undo on quick updates', () => {
   it('restores status and fill level after Log a pour', async () => {
     await openSite('/bottle/test-alpha-2025', [makeBottle({ status: 'Open', fillLevel: 50 })]);
-    click(button(/Log a pour/));
+    logPour();
     expect(stored()[0].fillLevel).toBe(45);
     click(await screen.findByRole('button', { name: 'Undo' }));
     expect(stored()[0]).toMatchObject({ status: 'Open', fillLevel: 50 });
@@ -58,7 +58,7 @@ describe('Undo on quick updates', () => {
   it('keeps the Undo toast up for several seconds, and while hovered', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await openSite('/bottle/test-alpha-2025', [makeBottle()]);
-    click(button(/Log a pour/));
+    logPour();
     await act(async () => vi.advanceTimersByTime(6000));
     const undo = screen.getByRole('button', { name: 'Undo' });
     fireEvent.mouseEnter(undo.closest('.toast'));

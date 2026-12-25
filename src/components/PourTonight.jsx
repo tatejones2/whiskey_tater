@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCollection } from '../hooks/useCollection.jsx';
+import { usePour } from '../hooks/usePour.js';
+import { isBlank } from '../utils/format.js';
 import { prefersReducedMotion } from '../hooks/useCountUp.js';
 import { WHISKEY_TYPES } from '../config.js';
 import BottleCard from './BottleCard.jsx';
@@ -11,6 +13,10 @@ import Starburst from './decor/Starburst.jsx';
 export default function PourTonight({ open, onClose }) {
   const { bottles } = useCollection();
   const [type, setType] = useState('');
+  const [topOnly, setTopOnly] = useState(false); // 90+ only
+  const [lowOnly, setLowOnly] = useState(false); // nearly empty: a known level of 25% or less
+  const pour = usePour();
+  const navigate = useNavigate();
   const [phase, setPhase] = useState('idle'); // idle | spinning | done
   const [reel, setReel] = useState('');
   const [pick, setPick] = useState(null);
@@ -26,7 +32,26 @@ export default function PourTonight({ open, onClose }) {
 
   const openBottles = useMemo(() => bottles.filter((b) => b.status === 'Open'), [bottles]);
   const types = useMemo(() => WHISKEY_TYPES.filter((t) => openBottles.some((b) => b.type === t)), [openBottles]);
-  const pool = useMemo(() => openBottles.filter((b) => !type || b.type === type), [openBottles, type]);
+  const pool = useMemo(
+    () =>
+      openBottles.filter(
+        (b) =>
+          (!type || b.type === type) &&
+          (!topOnly || Number(b.score) >= 90) &&
+          (!lowOnly || (!isBlank(b.fillLevel) && Number(b.fillLevel) <= 25))
+      ),
+    [openBottles, type, topOnly, lowOnly]
+  );
+
+  /** Log it here; a bottle with no fill level set goes to its page, which asks how full it is. */
+  const pourIt = () => {
+    if (isBlank(pick.fillLevel)) {
+      onClose();
+      navigate(`/bottle/${encodeURIComponent(pick.id)}`, { state: { pour: true } });
+      return;
+    }
+    if (pour(pick, pick.fillLevel)) onClose();
+  };
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
@@ -83,6 +108,14 @@ export default function PourTonight({ open, onClose }) {
             ))}
           </select>
         </div>
+        <div className="pour-options" role="group" aria-label="Only choose from">
+          <label className="pour-option">
+            <input type="checkbox" checked={topOnly} onChange={(e) => setTopOnly(e.target.checked)} /> 90+ only
+          </label>
+          <label className="pour-option">
+            <input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} /> Nearly empty (≤25%)
+          </label>
+        </div>
         <button type="button" className="btn btn-primary pour-go" onClick={spin} disabled={!pool.length || phase === 'spinning'}>
           {phase === 'done' ? 'Spin again' : 'Pour!'}
         </button>
@@ -92,7 +125,7 @@ export default function PourTonight({ open, onClose }) {
         {phase === 'idle' && (
           <div className="pour-empty">
             <Starburst size={90} color="var(--mustard)" className="pour-empty__burst" />
-            <p>{pool.length ? 'Ready when you are.' : 'No open bottles to choose from. Crack one open!'}</p>
+            <p>{pool.length ? 'Ready when you are.' : openBottles.length ? 'No open bottles match those options.' : 'No open bottles to choose from. Crack one open!'}</p>
           </div>
         )}
         {phase === 'spinning' && <div className="pour-reel">{reel}</div>}
@@ -103,6 +136,9 @@ export default function PourTonight({ open, onClose }) {
             <div className="pour-result__card" onClickCapture={onClose}>
               <BottleCard bottle={pick} compact />
             </div>
+            <button type="button" className="btn btn-accent pour-it" onClick={pourIt}>
+              🥃 Pour it
+            </button>
             <Link to={`/bottle/${encodeURIComponent(pick.id)}`} className="link-btn" onClick={onClose}>
               View tasting notes →
             </Link>

@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CORRUPT_KEY, DAMAGED, KEY, SAVE_FAILED, button, click, downloads, failWrites, lastDownload, makeBeta, makeBottle, openSite,
-  pageText, raw, setupBrowser, stored, storedValues, teardownBrowser,
+  pageText, raw, setupBrowser, stored, storedValues, teardownBrowser, logPour,
 } from './app.jsx';
 
 beforeEach(setupBrowser);
@@ -17,7 +17,7 @@ async function makeAnEdit() {
   await openSite('/');
   const open = [...document.querySelectorAll('.bottle-card')].find((el) => /^Open/.test(el.querySelector('.bottle-card__status').textContent));
   await openSite(open.getAttribute('href').replace(/^#/, ''));
-  click(button(/Log a pour/));
+  logPour();
 }
 
 describe('damaged saved data', () => {
@@ -70,7 +70,7 @@ describe('damaged saved data', () => {
 
 describe('damaged data when storage is too full to keep a copy', () => {
   const blockCopy = () => failWrites((key) => key.startsWith(KEY) && key !== KEY);
-  const pour = () => click(button(/Log a pour/));
+  const pour = () => logPour();
   const openDamaged = () => openSite('/bottle/test-alpha-2025', PARTLY_DAMAGED);
 
   it('refuses to overwrite the original', async () => {

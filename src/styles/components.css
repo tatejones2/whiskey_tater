@@ -1506,6 +1506,29 @@
 .pour-go {
   min-width: 130px;
 }
+.pour-options {
+  order: 3; /* below the type picker and the Spin button */
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+.pour-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pour-option input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--teak);
+}
+.pour-it {
+  position: relative;
+}
 .pour-stage {
   position: relative;
   min-height: 300px;

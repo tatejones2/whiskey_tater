@@ -1,6 +1,7 @@
 import { MASH_BILLS, STATUSES, WHISKEY_TYPES } from '../config.js';
 import { isBlank, makeId, todayISO } from './format.js';
 import { isPhotoMarker } from './photos.js';
+import { cleanPours } from './pour.js';
 
 /*
  * Tolerant importer. Accepts bottles from this site, from the old Bourbon Tater
@@ -211,6 +212,8 @@ export function normalizeBottle(raw, existingIds = [], reservedIds = []) {
     imageUrl: toImageUrl(raw),
     dateAdded,
   };
+  const pours = cleanPours(raw.pours);
+  if (pours.length) bottle.pours = pours;
   if (raw.sample) bottle.sample = true;
   if (raw.limitedRelease && !bottle.tags.includes('Limited')) bottle.tags.push('Limited');
   return bottle;

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import BottleCard from '../components/BottleCard.jsx';
 import BottleImage from '../components/BottleImage.jsx';
 import FillBar from '../components/FillBar.jsx';
@@ -11,10 +11,12 @@ import TypeBadge from '../components/TypeBadge.jsx';
 import Starburst from '../components/decor/Starburst.jsx';
 import { typeColor } from '../config.js';
 import { useCollection } from '../hooks/useCollection.jsx';
+import { usePour } from '../hooks/usePour.js';
 import { lastCollectionPath } from '../hooks/useCollectionQuery.js';
 import { formatAbv, formatAge, formatCurrency, formatDate, formatProof, formatSize, todayISO } from '../utils/format.js';
 import { distilleryKey, distilleryLabels, sameDistillery } from '../utils/distillery.js';
 import { isBlank } from '../utils/format.js';
+import { POUR_STEP } from '../utils/pour.js';
 import { getScoreBand } from '../utils/score.js';
 import { sortBottles } from '../utils/sort.js';
 import NotFoundPage from './NotFoundPage.jsx';
@@ -34,10 +36,18 @@ export default function BottleDetailPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [askLevel, setAskLevel] = useState(null); // slider value while asking how full an unset bottle is
+  const location = useLocation();
+  const pour = usePour();
+  const bottle = getBottle(id);
+  /** The open "Log a pour" dialog: `level` is asked for only when the bottle's level isn't set. */
+  const startPour = (b = bottle) => ({ level: isBlank(b?.fillLevel) ? 50 : null, note: '' });
+  const [pourDialog, setPourDialog] = useState(() => (location.state?.pour && bottle?.status === 'Open' ? startPour() : null));
+  // Pour Tonight sends unknown-level bottles here to ask; don't reopen on Back/refresh.
+  useEffect(() => {
+    if (location.state?.pour) navigate(location.pathname, { replace: true, state: null });
+  }, [location, navigate]);
   const [deleteError, setDeleteError] = useState('');
   const [celebrate, setCelebrate] = useState(0);
-  const bottle = getBottle(id);
 
   const related = useMemo(
     () =>
@@ -77,18 +87,10 @@ export default function BottleDetailPage() {
       },
     };
   };
-  const logPour = (from = bottle.fillLevel) => {
-    if (isBlank(from)) return setAskLevel(50); // level unknown: ask first
-    setAskLevel(null);
-    const undo = undoFor(['status', 'fillLevel']);
-    const next = Math.max(0, Number(from) - 5);
-    if (next === 0) {
-      if (!quickUpdate({ status: 'Empty', fillLevel: 0 })) return;
-      toast('That was the last pour — marked Empty.', { action: undo });
-    } else {
-      if (!quickUpdate({ fillLevel: next })) return;
-      toast(`Poured one. ${next}% left.`, { action: undo });
-    }
+  const logPour = () => {
+    if (!pourDialog) return; // already logged; the dialog is closing
+    const { level, note } = pourDialog;
+    if (pour(bottle, level ?? bottle.fillLevel, note)) setPourDialog(null);
   };
   const killBottle = () => {
     const undo = undoFor(['status', 'fillLevel']);
@@ -158,8 +160,8 @@ export default function BottleDetailPage() {
             )}
             {bottle.status === 'Open' && (
               <>
-                <button type="button" className="btn btn-accent" onClick={() => logPour()}>
-                  🥃 Log a pour (−5%)
+                <button type="button" className="btn btn-accent" onClick={() => setPourDialog(startPour())}>
+                  🥃 Log a pour (−{POUR_STEP}%)
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={killBottle}>
                   Mark empty
@@ -229,6 +231,27 @@ export default function BottleDetailPage() {
         )}
       </section>
 
+      {bottle.pours?.length > 0 && (
+        <section className="pour-history" aria-labelledby="pours-heading">
+          <h2 id="pours-heading" className="section-title">
+            Pour history
+          </h2>
+          <ol className="pour-history__list">
+            {[...bottle.pours].reverse().map((p) => (
+              <li key={p.id}>
+                <span className="pour-history__date">{formatDate(p.date)}</span>
+                {p.from != null && p.to != null && (
+                  <span className="pour-history__level num">
+                    {p.from}% → {p.to}%
+                  </span>
+                )}
+                {p.note && <span className="pour-history__note">{p.note}</span>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       <div className="detail-actions">
         <Link to={`/bottle/${encodeURIComponent(bottle.id)}/edit`} className="btn btn-primary">
           ✎ Edit
@@ -260,24 +283,40 @@ export default function BottleDetailPage() {
       )}
 
       <ConfirmModal
-        open={askLevel != null}
-        onCancel={() => setAskLevel(null)}
-        onConfirm={() => logPour(askLevel)}
-        title="How full is it now?"
+        open={pourDialog != null}
+        onCancel={() => setPourDialog(null)}
+        onConfirm={logPour}
+        title={pourDialog?.level != null ? 'How full is it now?' : 'Log a pour'}
         confirmLabel="Log the pour"
       >
-        <p>The fill level for {bottle.name} isn’t set yet. Set it to how full it was before this pour.</p>
+        {pourDialog?.level != null && (
+          <div className="field">
+            <p>The fill level for {bottle.name} isn’t set yet. Set it to how full it was before this pour.</p>
+            <label htmlFor="ask-level">{pourDialog.level}% left before pouring</label>
+            <input
+              id="ask-level"
+              type="range"
+              className="slider"
+              min={POUR_STEP}
+              max="100"
+              value={pourDialog.level}
+              onChange={(e) => setPourDialog((d) => ({ ...d, level: Number(e.target.value) }))}
+              style={{ '--pct': `${pourDialog.level}%` }}
+            />
+          </div>
+        )}
         <div className="field">
-          <label htmlFor="ask-level">{askLevel}% left before pouring</label>
+          <label htmlFor="pour-note">Note (optional)</label>
           <input
-          id="ask-level"
-          type="range"
-          className="slider"
-          min="5"
-          max="100"
-          value={askLevel ?? 50}
-          onChange={(e) => setAskLevel(Number(e.target.value))}
-          style={{ '--pct': `${askLevel ?? 50}%` }}
+            id="pour-note"
+            type="text"
+            maxLength={200}
+            placeholder="e.g. With Dad after dinner"
+            value={pourDialog?.note ?? ''}
+            onChange={(e) => setPourDialog((d) => ({ ...d, note: e.target.value }))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') logPour();
+            }}
           />
         </div>
       </ConfirmModal>

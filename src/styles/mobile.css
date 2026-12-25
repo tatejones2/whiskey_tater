@@ -290,6 +290,9 @@
   .logo__mark {
     display: none;
   }
+  .pour-btn__icon {
+    display: none;
+  }
   .nav-link {
     padding: 0 0.2rem;
   }

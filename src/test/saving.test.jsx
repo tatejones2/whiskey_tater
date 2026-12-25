@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BACKUP_KEY, SAVE_FAILED, button, chooseImport, click, failWrites, makeBeta, makeBottle, openSite, pageText, raw,
-  replaceCollection, setupBrowser, stored, teardownBrowser, type,
+  replaceCollection, setupBrowser, stored, teardownBrowser, type, logPour,
 } from './app.jsx';
 
 beforeEach(setupBrowser);
@@ -60,7 +60,7 @@ describe('when the browser refuses to save', () => {
     await openSite('/bottle/test-alpha-2025', [makeBottle()]);
     const before = raw();
     failWrites();
-    click(button(/Log a pour/));
+    logPour();
 
     expect(screen.queryByText(/Poured one/)).toBeNull();
     expect(pageText()).toMatch(SAVE_FAILED);
@@ -119,10 +119,10 @@ describe('saving', () => {
   it('clears the storage warning once a later save works', async () => {
     await openSite('/bottle/test-alpha-2025', [makeBottle()]);
     const allowWrites = failWrites();
-    click(button(/Log a pour/));
+    logPour();
     expect(document.querySelector('.storage-warning')).not.toBeNull();
     allowWrites();
-    click(button(/Log a pour/));
+    logPour();
 
     expect(document.querySelector('.storage-warning')).toBeNull();
     expect(stored()[0].fillLevel).toBe(45);

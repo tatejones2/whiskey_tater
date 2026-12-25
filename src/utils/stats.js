@@ -42,3 +42,15 @@ export function spending(bottles) {
   };
   return { total: sum(bottles), shelf: sum(bottles.filter((b) => b.status !== 'Empty')) };
 }
+
+/**
+ * Bottles ranked by score per dollar: points per $10 = score ÷ price × 10.
+ * Bottles missing a score or a price (or with a $0 price) are left out and counted.
+ */
+export function bestValue(bottles, n = 5) {
+  const usable = bottles.filter((b) => !isBlank(b.score) && hasPrice(b) && Number(b.price) > 0);
+  const ranked = usable
+    .map((b) => ({ bottle: b, value: (Number(b.score) / Number(b.price)) * 10 }))
+    .sort((a, b) => b.value - a.value || Number(b.bottle.score) - Number(a.bottle.score));
+  return { top: ranked.slice(0, n), left: bottles.length - usable.length };
+}
