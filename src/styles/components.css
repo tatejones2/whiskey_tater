@@ -1436,6 +1436,23 @@
 .toast--info .toast__icon {
   color: var(--teal-light);
 }
+.toast__action {
+  border: 2px solid var(--mustard);
+  background: transparent;
+  color: var(--mustard);
+  min-height: 36px;
+  padding: 0 0.9rem;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.8rem;
+}
+.toast__action:hover {
+  background: var(--mustard);
+  color: var(--charcoal);
+}
 .toast__close {
   border: 0;
   background: rgba(255, 255, 255, 0.12);

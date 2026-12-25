@@ -15,6 +15,14 @@ export default function PourTonight({ open, onClose }) {
   const [reel, setReel] = useState('');
   const [pick, setPick] = useState(null);
   const timer = useRef(null);
+  const stageRef = useRef(null);
+  const resultRef = useRef(null);
+
+  // The Spin button is disabled mid-spin, so keep focus on the stage, then on the result.
+  useEffect(() => {
+    if (phase === 'spinning') stageRef.current?.focus();
+    if (phase === 'done') resultRef.current?.focus();
+  }, [phase, pick]);
 
   const openBottles = useMemo(() => bottles.filter((b) => b.status === 'Open'), [bottles]);
   const types = useMemo(() => WHISKEY_TYPES.filter((t) => openBottles.some((b) => b.type === t)), [openBottles]);
@@ -80,7 +88,7 @@ export default function PourTonight({ open, onClose }) {
         </button>
       </div>
 
-      <div className={`pour-stage is-${phase}`} aria-live="polite">
+      <div className={`pour-stage is-${phase}`} aria-live="polite" ref={stageRef} tabIndex={-1}>
         {phase === 'idle' && (
           <div className="pour-empty">
             <Starburst size={90} color="var(--mustard)" className="pour-empty__burst" />
@@ -89,7 +97,7 @@ export default function PourTonight({ open, onClose }) {
         )}
         {phase === 'spinning' && <div className="pour-reel">{reel}</div>}
         {phase === 'done' && pick && (
-          <div className="pour-result">
+          <div className="pour-result" ref={resultRef} tabIndex={-1} aria-label={`Tonight you're pouring ${pick.name}`}>
             <Starburst size={260} points={16} color="var(--mustard)" className="pour-result__burst" />
             <p className="pour-result__kicker">Tonight you're pouring…</p>
             <div className="pour-result__card" onClickCapture={onClose}>

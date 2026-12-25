@@ -26,6 +26,9 @@ function usePresence(open, ms = 220) {
   return { mounted, closing };
 }
 
+/** Open dialogs, newest last. Escape closes only the newest. */
+const openStack = [];
+
 /**
  * Accessible dialog. variant="dialog" (centered) or "drawer" (side drawer on
  * desktop, bottom sheet on mobile). Traps focus, closes on Escape / backdrop.
@@ -35,6 +38,26 @@ export default function Modal({ open, onClose, title, children, footer, variant 
   const panelRef = useRef(null);
   const lastFocus = useRef(null);
   const titleId = useId();
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  // Escape is heard on the whole document, so it still works when focus has
+  // dropped out of the dialog (e.g. the focused button became disabled).
+  useEffect(() => {
+    if (!open) return undefined;
+    const me = {};
+    openStack.push(me);
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || openStack.at(-1) !== me) return;
+      e.stopPropagation();
+      closeRef.current?.();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      openStack.splice(openStack.indexOf(me), 1);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -57,11 +80,6 @@ export default function Modal({ open, onClose, title, children, footer, variant 
   if (!mounted) return null;
 
   const onKeyDown = (e) => {
-    if (e.key === 'Escape') {
-      e.stopPropagation();
-      onClose?.();
-      return;
-    }
     if (e.key !== 'Tab') return;
     const nodes = [...panelRef.current.querySelectorAll(FOCUSABLE)].filter((n) => n.offsetParent !== null);
     if (!nodes.length) return;

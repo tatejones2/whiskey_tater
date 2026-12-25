@@ -26,17 +26,25 @@ export const mashBillApplies = (filters) =>
 
 const SEARCH_FIELDS = ['name', 'distillery', 'brand', 'subtype', 'type', 'notes', 'nose', 'palate', 'finish', 'origin'];
 
-/** Case-insensitive search. Every word must appear somewhere in the bottle. */
+/**
+ * Text as search compares it: lower case, accents dropped, apostrophes removed
+ * ("Maker’s" → "makers"), other punctuation turned into spaces ("Brown-Forman" → "brown forman").
+ */
+export function searchText(s) {
+  return String(s ?? '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/['’‘`´]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/** Case- and punctuation-insensitive search. Every word must appear somewhere in the bottle. */
 export function matchesSearch(bottle, q) {
-  const terms = String(q || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const terms = searchText(q).split(' ').filter(Boolean);
   if (!terms.length) return true;
-  const hay = [
-    ...SEARCH_FIELDS.map((f) => bottle[f]),
-    ...(bottle.tags || []),
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase();
+  const hay = searchText([...SEARCH_FIELDS.map((f) => bottle[f]), ...(bottle.tags || [])].filter(Boolean).join(' '));
   return terms.every((t) => hay.includes(t));
 }
 

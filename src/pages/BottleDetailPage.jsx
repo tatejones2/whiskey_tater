@@ -64,19 +64,31 @@ export default function BottleDetailPage() {
     setCelebrate((c) => c + 1);
     toast(`Cracked open ${bottle.name}. Cheers!`);
   };
+  /** An Undo button that puts back the fields a quick update changed. */
+  const undoFor = (fields) => {
+    const before = Object.fromEntries(fields.map((k) => [k, bottle[k] ?? null]));
+    return {
+      label: 'Undo',
+      onClick: () => {
+        if (quickUpdate(before)) toast('Undone', { tone: 'info' });
+      },
+    };
+  };
   const logPour = () => {
+    const undo = undoFor(['status', 'fillLevel']);
     const next = Math.max(0, (bottle.fillLevel ?? 100) - 5);
     if (next === 0) {
       if (!quickUpdate({ status: 'Empty', fillLevel: 0 })) return;
-      toast('That was the last pour — marked Empty.');
+      toast('That was the last pour — marked Empty.', { action: undo });
     } else {
       if (!quickUpdate({ fillLevel: next })) return;
-      toast(`Poured one. ${next}% left.`);
+      toast(`Poured one. ${next}% left.`, { action: undo });
     }
   };
   const killBottle = () => {
+    const undo = undoFor(['status', 'fillLevel']);
     if (!quickUpdate({ status: 'Empty', fillLevel: 0 })) return;
-    toast(`${bottle.name} is officially killed. RIP.`);
+    toast(`${bottle.name} is officially killed. RIP.`, { action: undo });
   };
 
   return (

@@ -13,6 +13,17 @@ const ids = (list) => list.map((b) => b.id);
 const f = (patch) => ({ ...DEFAULT_FILTERS, ...patch });
 
 describe('search', () => {
+  it('ignores punctuation, including straight and curly apostrophes', () => {
+    const mm = { name: 'Maker’s Mark 46', distillery: "Maker's Mark Distillery", tags: [] };
+    const bf = { name: 'Old Forester', distillery: 'Brown-Forman', tags: [] };
+    expect(matchesSearch(mm, 'makers mark')).toBe(true);
+    expect(matchesSearch(mm, "maker's")).toBe(true);
+    expect(matchesSearch(mm, 'maker’s 46')).toBe(true);
+    expect(matchesSearch(bf, 'brown forman')).toBe(true);
+    expect(matchesSearch(bf, 'brown-forman')).toBe(true);
+    expect(matchesSearch(bf, 'makers')).toBe(false);
+  });
+
   it('is case-insensitive across name, distillery, tags and notes', () => {
     expect(matchesSearch(bottles[0], 'BLANTON')).toBe(true);
     expect(matchesSearch(bottles[0], 'buffalo')).toBe(true);
