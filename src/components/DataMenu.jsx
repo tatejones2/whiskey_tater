@@ -37,7 +37,7 @@ function mergeBottles(current, incoming) {
 
 /** Export / Import / Reset controls. */
 export default function DataMenu() {
-  const { bottles, latestBottles, latestWishlist, saveWishlist, replaceAll, resetToRepo, previewImport, markExported, backup, isCustomized } =
+  const { cloud, bottles, latestBottles, latestWishlist, saveWishlist, replaceAll, resetToRepo, previewImport, markExported, backup, isCustomized } =
     useCollection();
   const toast = useToast();
   const fileRef = useRef(null);
@@ -120,30 +120,40 @@ export default function DataMenu() {
         Your Data
       </h2>
       <p className="muted">
-        Changes save in this browser. Export <code>bottles.json</code> and commit it to the repo to update the live site.
-        {isCustomized ? ' You have local changes.' : ' Showing the repo data.'}
+        {cloud.enabled ? (
+          <>Changes save online, so they show on every device. Export JSON now and then as a backup you keep.</>
+        ) : (
+          <>
+            Changes save in this browser. Export <code>bottles.json</code> and commit it to the repo to update the live site.
+            {isCustomized ? ' You have local changes.' : ' Showing the repo data.'}
+          </>
+        )}
       </p>
       <div className="data-menu__actions">
         <button type="button" className="btn btn-primary" onClick={exportJSON}>
           ⤓ Export JSON
         </button>
-        <button type="button" className="btn btn-secondary" onClick={() => fileRef.current?.click()}>
-          ⤒ Import JSON / CSV
-        </button>
+        {cloud.canEdit && (
+          <button type="button" className="btn btn-secondary" onClick={() => fileRef.current?.click()}>
+            ⤒ Import JSON / CSV
+          </button>
+        )}
         <button type="button" className="btn btn-secondary" onClick={exportCSV}>
           ⤓ Export CSV
         </button>
-        <button
-          type="button"
-          className="btn btn-ghost"
-          onClick={() => {
-            setSaveError('');
-            setConfirmReset(true);
-          }}
-          disabled={!isCustomized}
-        >
-          ↺ Reset to repo data
-        </button>
+        {!cloud.enabled && (
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => {
+              setSaveError('');
+              setConfirmReset(true);
+            }}
+            disabled={!isCustomized}
+          >
+            ↺ Reset to repo data
+          </button>
+        )}
         <input ref={fileRef} type="file" accept=".json,.csv,application/json,text/csv" hidden onChange={onFile} />
       </div>
       <p className="muted data-menu__note">

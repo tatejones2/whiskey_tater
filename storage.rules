@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// Whiskey Tater photos: anyone can view, only the owner can upload or delete.
+// Replace REPLACE_WITH_OWNER_UID with the same id as in firestore.rules.
+// Read FIREBASE.md before deploying: these rules replace ALL Storage rules in the project.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isOwner() {
+      return request.auth != null && request.auth.uid == 'REPLACE_WITH_OWNER_UID';
+    }
+
+    match /wt_photos/{bottleId}/{fileName} {
+      allow read: if true;
+      allow create, update: if isOwner()
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if isOwner();
+    }
+
+    // Old Bourbon Tater photos live under bottles/{id}/photo.jpg. Not matched here = DENIED.
+    // See FIREBASE.md, step 2, if the old site must keep working in this project.
+  }
+}

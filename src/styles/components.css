@@ -1650,3 +1650,34 @@
   color: var(--danger);
   font-weight: 700;
 }
+
+/* Online saving status (footer) */
+.cloud-status {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  font-size: 0.85rem;
+}
+.cloud-status::before {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--olive, #7a8a3a);
+}
+.cloud-status.is-waiting::before,
+.cloud-status.is-saving::before,
+.cloud-status.is-loading::before {
+  background: var(--mustard);
+}
+.cloud-status.is-error::before {
+  background: var(--danger);
+}
+.cloud-status__error {
+  color: var(--mustard);
+}
+.cloud-status__uid code {
+  user-select: all;
+}

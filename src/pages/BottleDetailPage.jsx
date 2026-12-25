@@ -32,7 +32,7 @@ function Spec({ label, value }) {
 
 export default function BottleDetailPage() {
   const { id } = useParams();
-  const { bottles, getBottle, removeBottle, updateBottle } = useCollection();
+  const { bottles, getBottle, removeBottle, updateBottle, cloud } = useCollection();
   const navigate = useNavigate();
   const toast = useToast();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -152,23 +152,25 @@ export default function BottleDetailPage() {
             </div>
           )}
 
-          <div className="quick-actions" aria-label="Quick updates">
-            {bottle.status === 'Sealed' && (
-              <button type="button" className="btn btn-accent" onClick={crackOpen}>
-                ✦ Crack it open
-              </button>
-            )}
-            {bottle.status === 'Open' && (
-              <>
-                <button type="button" className="btn btn-accent" onClick={() => setPourDialog(startPour())}>
-                  🥃 Log a pour (−{POUR_STEP}%)
+          {cloud.canEdit && (
+            <div className="quick-actions" aria-label="Quick updates">
+              {bottle.status === 'Sealed' && (
+                <button type="button" className="btn btn-accent" onClick={crackOpen}>
+                  ✦ Crack it open
                 </button>
-                <button type="button" className="btn btn-ghost" onClick={killBottle}>
-                  Mark empty
-                </button>
-              </>
-            )}
-          </div>
+              )}
+              {bottle.status === 'Open' && (
+                <>
+                  <button type="button" className="btn btn-accent" onClick={() => setPourDialog(startPour())}>
+                    🥃 Log a pour (−{POUR_STEP}%)
+                  </button>
+                  <button type="button" className="btn btn-ghost" onClick={killBottle}>
+                    Mark empty
+                  </button>
+                </>
+              )}
+            </div>
+          )}
 
           <dl className="spec-grid">
             <Spec label="Distillery" value={bottle.distillery} />
@@ -253,15 +255,19 @@ export default function BottleDetailPage() {
       )}
 
       <div className="detail-actions">
-        <Link to={`/bottle/${encodeURIComponent(bottle.id)}/edit`} className="btn btn-primary">
-          ✎ Edit
-        </Link>
-        <button type="button" className="btn btn-danger-outline" onClick={() => {
-            setDeleteError('');
-            setConfirmDelete(true);
-          }}>
-          Delete
-        </button>
+        {cloud.canEdit && (
+          <>
+            <Link to={`/bottle/${encodeURIComponent(bottle.id)}/edit`} className="btn btn-primary">
+              ✎ Edit
+            </Link>
+            <button type="button" className="btn btn-danger-outline" onClick={() => {
+                setDeleteError('');
+                setConfirmDelete(true);
+              }}>
+              Delete
+            </button>
+          </>
+        )}
         <Link to={back} className="btn btn-secondary">
           ← Back to collection
         </Link>

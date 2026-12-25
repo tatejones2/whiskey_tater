@@ -7,6 +7,7 @@ import { normalizeCollection } from '../utils/normalize.js';
 import { isPhotoMarker } from '../utils/photos.js';
 import { readCollection, readCorruptCopies, readRaw, removeRaw, writeRaw } from '../utils/storage.js';
 import { cleanWishlist, WISHLIST_KEY } from '../utils/wishlist.js';
+import { useCloudSync } from '../cloud/useCloudSync.js';
 
 /** The saved wishlist. `damaged` is the raw text when it couldn't be read. */
 function readWishlist() {
@@ -35,6 +36,7 @@ const repoBottles = () => normalizeCollection(seedData).bottles;
 
 const BLOCKED =
   'Not saved: some of your saved data couldn’t be read, and saving now would overwrite it. Download or discard it first (see the notice at the top of the page).';
+const READ_ONLY = 'Only the owner can make changes. Sign in (bottom of the page) to edit.';
 const GONE = 'Not saved: that bottle is no longer in your collection. It may have been removed in another tab.';
 
 /**
@@ -109,10 +111,32 @@ export function CollectionProvider({ children }) {
     return latest.current;
   }, [apply]);
 
+  /** Show the online copy (and keep it in this browser too). Not a change of ours, so not counted or uploaded. */
+  const applyRemote = useCallback(
+    ({ bottles: list, wishlist: items }) => {
+      const cur = latest.current;
+      const bottles = list.map(tidy);
+      // Damaged local data that couldn't be set aside is never overwritten; the online copy is shown anyway.
+      const raw = cur.blocked ? cur.raw : JSON.stringify(bottles);
+      if (!cur.blocked) writeRaw(raw);
+      apply({ ...cur, raw, bottles, customized: true, damage: cur.blocked ? cur.damage : null });
+      const clean = cleanWishlist(items);
+      writeRaw(JSON.stringify(clean), WISHLIST_KEY);
+      setWishlist(clean);
+    },
+    [apply]
+  );
+  const getLocal = useCallback(() => ({ bottles: latest.current.bottles, wishlist: readWishlist().items }), []);
+  const cloud = useCloudSync({ getLocal, applyRemote });
+  const canEdit = useRef(cloud.canEdit);
+  canEdit.current = cloud.canEdit;
+  const cloudChanged = cloud.changed;
+
   const changed = useCallback(() => {
     setStorageError(null);
     applyBackup(countChange(latestBackup.current));
-  }, [applyBackup]);
+    cloudChanged();
+  }, [applyBackup, cloudChanged]);
 
   /**
    * `updater` gets the current list and returns the new one, or null if the change no longer applies.
@@ -120,6 +144,7 @@ export function CollectionProvider({ children }) {
    */
   const commit = useCallback(
     (updater, { warn = false } = {}) => {
+      if (!canEdit.current) return { ok: false, error: READ_ONLY };
       const cur = sync();
       if (cur.blocked) return { ok: false, error: BLOCKED };
       const bottles = updater(cur.bottles);
@@ -180,6 +205,7 @@ export function CollectionProvider({ children }) {
   /** `updater` gets the latest saved wishlist and returns the new one. Writes first, like bottles. */
   const saveWishlist = useCallback(
     (updater) => {
+      if (!canEdit.current) return { ok: false, error: READ_ONLY };
       const cur = readWishlist();
       // Never overwrite a wishlist that couldn't be read without keeping a copy of it.
       if (cur.damaged && writeRaw(cur.damaged, `${WISHLIST_KEY}.corrupt`)) return { ok: false, error: BLOCKED };
@@ -248,6 +274,7 @@ export function CollectionProvider({ children }) {
       wishlist,
       saveWishlist,
       latestWishlist,
+      cloud,
       isCustomized: state.customized,
       hasSamples: state.bottles.some((b) => b.sample),
       storageError,
@@ -272,7 +299,7 @@ export function CollectionProvider({ children }) {
     [
       state, storageError, recovery, backup, getBottle, addBottle, updateBottle, removeBottle, replaceAll,
       latestBottles, resetToRepo, previewImport, markExported, releaseDamaged, discardDamaged, wishlist, saveWishlist,
-      latestWishlist,
+      latestWishlist, cloud,
     ]
   );
 

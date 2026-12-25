@@ -1,0 +1,31 @@
+rules_version = '2';
+
+// Whiskey Tater: anyone can read, only the owner can write.
+// Replace REPLACE_WITH_OWNER_UID with your user id (the site's footer shows it after you sign in once).
+// Until you do, nobody can write, which is the safe default.
+// Read FIREBASE.md before deploying: these rules replace ALL rules in the project.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null && request.auth.uid == 'REPLACE_WITH_OWNER_UID';
+    }
+
+    match /wt_bottles/{bottleId} {
+      allow read: if true;
+      allow create, update: if isOwner() && request.resource.data.name is string;
+      allow delete: if isOwner();
+    }
+
+    match /wt_wishlist/{itemId} {
+      allow read: if true;
+      allow create, update: if isOwner() && request.resource.data.name is string;
+      allow delete: if isOwner();
+    }
+
+    // Old Bourbon Tater collections (`bottles`, `wishlist`).
+    // Anything not matched here is DENIED, so deploying this file to the old site's
+    // project stops the old site from loading or saving. If you deploy to that project
+    // and still need the old site, paste its current rules for those collections here
+    // (see FIREBASE.md, step 2).
+  }
+}
