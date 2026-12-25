@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { formatAge, formatCurrency, formatProof } from '../utils/format.js';
+import { formatAge, formatCurrency, formatProof, isBlank } from '../utils/format.js';
 import ScoreBadge from './ScoreBadge.jsx';
 import StatusPill from './StatusPill.jsx';
 import TypeBadge from './TypeBadge.jsx';
@@ -70,7 +70,7 @@ export default function BottleTable({ bottles, sort, dir, onSort }) {
               </td>
               <td>
                 <StatusPill status={b.status} />
-                {b.status === 'Open' && <span className="table-fill num"> {b.fillLevel}%</span>}
+                {b.status === 'Open' && <span className="table-fill num"> {isBlank(b.fillLevel) ? 'Not set' : `${b.fillLevel}%`}</span>}
               </td>
               <td className="hide-sm is-num num">{formatCurrency(b.price)}</td>
             </tr>

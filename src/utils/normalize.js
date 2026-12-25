@@ -190,7 +190,7 @@ export function normalizeBottle(raw, existingIds = [], reservedIds = []) {
     purchaseDate: toISODate(pick(raw, 'purchaseDate', 'purchased', 'datePurchased', 'boughtOn')),
     purchasedFrom: String(pick(raw, 'purchasedFrom', 'purchaseLocation', 'store', 'shop', 'source') ?? '').trim(),
     status,
-    fillLevel: status === 'Open' ? fillLevel ?? 50 : status === 'Sealed' ? 100 : 0,
+    fillLevel: status === 'Open' ? fillLevel ?? null : status === 'Sealed' ? 100 : 0,
     dateOpened: toISODate(pick(raw, 'dateOpened', 'openedAt', 'opened', 'openDate')),
     score,
     nose: String(pick(raw, 'nose', 'tastingNotes.nose', 'aroma') ?? '').trim(),

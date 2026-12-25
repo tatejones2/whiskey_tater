@@ -13,6 +13,8 @@ import { typeColor } from '../config.js';
 import { useCollection } from '../hooks/useCollection.jsx';
 import { lastCollectionPath } from '../hooks/useCollectionQuery.js';
 import { formatAbv, formatAge, formatCurrency, formatDate, formatProof, formatSize, todayISO } from '../utils/format.js';
+import { distilleryKey, distilleryLabels, sameDistillery } from '../utils/distillery.js';
+import { isBlank } from '../utils/format.js';
 import { getScoreBand } from '../utils/score.js';
 import { sortBottles } from '../utils/sort.js';
 import NotFoundPage from './NotFoundPage.jsx';
@@ -32,6 +34,7 @@ export default function BottleDetailPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [askLevel, setAskLevel] = useState(null); // slider value while asking how full an unset bottle is
   const [deleteError, setDeleteError] = useState('');
   const [celebrate, setCelebrate] = useState(0);
   const bottle = getBottle(id);
@@ -40,7 +43,7 @@ export default function BottleDetailPage() {
     () =>
       bottle
         ? sortBottles(
-            bottles.filter((b) => b.distillery === bottle.distillery && b.id !== bottle.id),
+            bottles.filter((b) => sameDistillery(b.distillery, bottle.distillery) && b.id !== bottle.id),
             'score',
             'desc'
           ).slice(0, 4)
@@ -74,9 +77,11 @@ export default function BottleDetailPage() {
       },
     };
   };
-  const logPour = () => {
+  const logPour = (from = bottle.fillLevel) => {
+    if (isBlank(from)) return setAskLevel(50); // level unknown: ask first
+    setAskLevel(null);
     const undo = undoFor(['status', 'fillLevel']);
-    const next = Math.max(0, (bottle.fillLevel ?? 100) - 5);
+    const next = Math.max(0, Number(from) - 5);
     if (next === 0) {
       if (!quickUpdate({ status: 'Empty', fillLevel: 0 })) return;
       toast('That was the last pour — marked Empty.', { action: undo });
@@ -153,7 +158,7 @@ export default function BottleDetailPage() {
             )}
             {bottle.status === 'Open' && (
               <>
-                <button type="button" className="btn btn-accent" onClick={logPour}>
+                <button type="button" className="btn btn-accent" onClick={() => logPour()}>
                   🥃 Log a pour (−5%)
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={killBottle}>
@@ -242,7 +247,7 @@ export default function BottleDetailPage() {
       {related.length > 0 && (
         <section className="related" aria-labelledby="related-heading">
           <h2 id="related-heading" className="section-title">
-            More from {bottle.distillery}
+            More from {distilleryLabels(bottles).get(distilleryKey(bottle.distillery)) || bottle.distillery}
           </h2>
           <ul className="bottle-grid bottle-grid--row">
             {related.map((b, i) => (
@@ -254,6 +259,28 @@ export default function BottleDetailPage() {
         </section>
       )}
 
+      <ConfirmModal
+        open={askLevel != null}
+        onCancel={() => setAskLevel(null)}
+        onConfirm={() => logPour(askLevel)}
+        title="How full is it now?"
+        confirmLabel="Log the pour"
+      >
+        <p>The fill level for {bottle.name} isn’t set yet. Set it to how full it was before this pour.</p>
+        <div className="field">
+          <label htmlFor="ask-level">{askLevel}% left before pouring</label>
+          <input
+          id="ask-level"
+          type="range"
+          className="slider"
+          min="5"
+          max="100"
+          value={askLevel ?? 50}
+          onChange={(e) => setAskLevel(Number(e.target.value))}
+          style={{ '--pct': `${askLevel ?? 50}%` }}
+          />
+        </div>
+      </ConfirmModal>
       <ConfirmModal
         open={confirmDelete}
         title="Delete this bottle?"

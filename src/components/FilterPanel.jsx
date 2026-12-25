@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { MASH_BILLS, STATUSES, WHISKEY_TYPES } from '../config.js';
 import { activeFilterCount, facetCounts, mashBillApplies, uniqueValues } from '../utils/filter.js';
+import { distilleryKey, distilleryLabels } from '../utils/distillery.js';
 import { formatCurrency } from '../utils/format.js';
 import Modal from './Modal.jsx';
 import RangeSlider from './RangeSlider.jsx';
@@ -43,18 +44,19 @@ function Toggle({ label, checked, onChange }) {
 export default function FilterPanel({ open, onClose, bottles, query }) {
   const { filters, setFilter, toggleInList, clearFilters, bounds, results } = query;
 
+  const distLabels = useMemo(() => distilleryLabels(bottles), [bottles]);
   const facets = useMemo(
     () => ({
       types: facetCounts(bottles, filters, 'types', (b) => b.type),
       statuses: facetCounts(bottles, filters, 'statuses', (b) => b.status),
-      distilleries: facetCounts(bottles, filters, 'distilleries', (b) => b.distillery),
+      distilleries: facetCounts(bottles, filters, 'distilleries', (b) => distLabels.get(distilleryKey(b.distillery))),
       mashBills: facetCounts(bottles, filters, 'mashBills', (b) => (b.type === 'Bourbon' ? b.mashBill || 'Unknown' : null)),
       subtypes: facetCounts(bottles, filters, 'subtypes', (b) => b.subtype),
       tags: facetCounts(bottles, filters, 'tags', (b) => b.tags || []),
     }),
-    [bottles, filters]
+    [bottles, filters, distLabels]
   );
-  const distilleries = useMemo(() => uniqueValues(bottles, (b) => b.distillery), [bottles]);
+  const distilleries = useMemo(() => [...new Set(distLabels.values())].sort((a, b) => a.localeCompare(b)), [distLabels]);
   const subtypes = useMemo(() => uniqueValues(bottles, (b) => b.subtype), [bottles]);
   const tags = useMemo(() => uniqueValues(bottles, (b) => b.tags || []), [bottles]);
   const n = activeFilterCount(filters);

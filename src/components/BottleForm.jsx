@@ -38,6 +38,7 @@ const EMPTY = {
 const toForm = (b) => {
   const f = { ...EMPTY, ...b };
   for (const k of ['proof', 'age', 'price', 'score']) f[k] = isBlank(f[k]) ? '' : String(f[k]);
+  if (isBlank(f.fillLevel)) f.fillLevel = ''; // unknown level
   f.tags = (f.tags || []).filter((t) => t !== 'Sample');
   return f;
 };
@@ -219,8 +220,8 @@ export default function BottleForm({ initial, onSubmit, onCancel, submitLabel = 
       age: num(form.age) || null,
       sizeMl: num(form.sizeMl) ?? 750,
       price: num(form.price),
-      score: num(form.score),
-      fillLevel: form.status === 'Open' ? Number(form.fillLevel) : form.status === 'Sealed' ? 100 : 0,
+      score: isBlank(form.score) ? null : Math.round(Number(form.score)),
+      fillLevel: form.status === 'Open' ? num(form.fillLevel) : form.status === 'Sealed' ? 100 : 0,
       dateOpened: form.status === 'Sealed' ? '' : form.dateOpened,
     });
     if (result?.ok === false) {
@@ -355,17 +356,26 @@ export default function BottleForm({ initial, onSubmit, onCancel, submitLabel = 
               ))}
             </fieldset>
             {form.status === 'Open' && (
-              <Field label={`Fill level — ${form.fillLevel}% left`} htmlFor="f-fillLevel" className="reveal">
+              <Field
+                label={form.fillLevel === '' ? 'Fill level — Not set (drag to set)' : `Fill level — ${form.fillLevel}% left`}
+                htmlFor="f-fillLevel"
+                className="reveal"
+              >
                 <input
                   id="f-fillLevel"
                   type="range"
-                  className="slider"
+                  className={`slider ${form.fillLevel === '' ? 'slider--unset' : ''}`}
                   min="1"
                   max="100"
-                  value={form.fillLevel}
+                  value={form.fillLevel === '' ? 50 : form.fillLevel}
                   onChange={(e) => set('fillLevel', Number(e.target.value))}
-                  style={{ '--pct': `${form.fillLevel}%` }}
+                  style={{ '--pct': `${form.fillLevel === '' ? 0 : form.fillLevel}%` }}
                 />
+                {form.fillLevel !== '' && (
+                  <button type="button" className="link-btn" onClick={() => set('fillLevel', '')}>
+                    Not sure — leave it unset
+                  </button>
+                )}
               </Field>
             )}
             {form.status !== 'Sealed' && (

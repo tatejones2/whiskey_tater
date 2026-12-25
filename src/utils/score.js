@@ -28,10 +28,3 @@ export function averageScore(bottles) {
   if (!rated.length) return null;
   return rated.reduce((sum, b) => sum + Number(b.score), 0) / rated.length;
 }
-
-export const SCORE_BUCKETS = [
-  { label: '<70', test: (s) => s < 70, color: 'var(--muted)' },
-  { label: '70–79', test: (s) => s >= 70 && s < 80, color: 'var(--teal)' },
-  { label: '80–89', test: (s) => s >= 80 && s < 90, color: 'var(--teak)' },
-  { label: '90+', test: (s) => s >= 90, color: 'var(--mustard)' },
-];

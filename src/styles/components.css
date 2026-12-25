@@ -397,6 +397,12 @@
   background: linear-gradient(90deg, #8e4a1e, var(--teak) 40%, var(--mustard));
   transition: width 1.1s var(--ease);
 }
+.fill-bar--unknown .fill-bar__track {
+  background: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, transparent 6px 12px);
+}
+.fill-bar--thin .fill-bar__label {
+  font-size: 0.75rem;
+}
 .fill-bar__label {
   font-size: 0.85rem;
   font-weight: 700;

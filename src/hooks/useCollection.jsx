@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import seedData from '../data/bottles.json';
 import { STORAGE_KEY } from '../config.js';
 import { BACKUP_KEY, countChange, loadBackup, recordExport } from '../utils/backup.js';
-import { makeId, todayISO } from '../utils/format.js';
+import { isBlank, makeId, todayISO } from '../utils/format.js';
 import { normalizeCollection } from '../utils/normalize.js';
 import { isPhotoMarker } from '../utils/photos.js';
 import { readCollection, readCorruptCopies, readRaw, removeRaw, writeRaw } from '../utils/storage.js';
@@ -48,7 +48,8 @@ function tidy(b) {
   if (out.type !== 'Bourbon') out.mashBill = '';
   if (out.status === 'Sealed') out.fillLevel = 100;
   if (out.status === 'Empty') out.fillLevel = 0;
-  if (out.status === 'Open' && (out.fillLevel == null || out.fillLevel === '')) out.fillLevel = 100;
+  // An open bottle with no level stays unknown ("Not set"), never a guessed number.
+  if (out.status === 'Open' && isBlank(out.fillLevel)) out.fillLevel = null;
   if (isPhotoMarker(out.imageUrl)) out.imageUrl = '';
   return out;
 }

@@ -8,7 +8,9 @@ import { STATUSES, WHISKEY_TYPES, typeColor } from '../config.js';
 import { useCollection } from '../hooks/useCollection.jsx';
 import { useCountUp } from '../hooks/useCountUp.js';
 import { formatCurrency, isBlank } from '../utils/format.js';
-import { averageScore, SCORE_BUCKETS } from '../utils/score.js';
+import { averageScore } from '../utils/score.js';
+import { distilleryKey, distilleryLabels, mergedDistilleries } from '../utils/distillery.js';
+import { scoreBuckets, spending } from '../utils/stats.js';
 import { sortBottles } from '../utils/sort.js';
 
 const STATUS_COLORS = { Sealed: 'var(--teal)', Open: 'var(--avocado)', Empty: 'var(--muted)' };
@@ -109,7 +111,9 @@ function ScoreColumns({ buckets }) {
   );
 }
 
-const BUCKET_RANGES = { '<70': '0-69', '70–79': '70-79', '80–89': '80-89', '90+': '90-100' };
+/** "15 bottles" or "15 bottles · 3 have no price" */
+const priceNote = ({ count, missing }, what) =>
+  `${what === 'all bottles' ? `All ${count}` : count} ${what === 'all bottles' ? 'bottles' : what}${missing ? ` · ${missing} ${missing === 1 ? 'has' : 'have'} no price` : ''}`;
 
 export default function StatsPage() {
   const { bottles } = useCollection();
@@ -125,7 +129,7 @@ export default function StatsPage() {
 
   const s = useMemo(() => {
     const total = bottles.length;
-    const value = bottles.reduce((sum, b) => sum + (Number(b.price) || 0), 0);
+    const spent = spending(bottles);
     const rated = bottles.filter((b) => !isBlank(b.score));
     const byType = WHISKEY_TYPES.map((t) => ({
       label: t,
@@ -134,14 +138,13 @@ export default function StatsPage() {
       to: `/?type=${encodeURIComponent(t)}`,
     })).filter((r) => r.value > 0);
     const status = Object.fromEntries(STATUSES.map((st) => [st, bottles.filter((b) => b.status === st).length]));
-    const buckets = SCORE_BUCKETS.map((bk) => ({
-      label: bk.label,
-      color: bk.color,
-      value: rated.filter((b) => bk.test(Number(b.score))).length,
-      to: `/?score=${BUCKET_RANGES[bk.label]}&unrated=0`,
-    }));
+    const buckets = scoreBuckets(bottles);
+    const labels = distilleryLabels(bottles);
     const distMap = new Map();
-    bottles.forEach((b) => distMap.set(b.distillery, (distMap.get(b.distillery) || 0) + 1));
+    bottles.forEach((b) => {
+      const label = labels.get(distilleryKey(b.distillery));
+      if (label) distMap.set(label, (distMap.get(label) || 0) + 1);
+    });
     const distilleries = [...distMap.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .slice(0, 6)
@@ -149,7 +152,7 @@ export default function StatsPage() {
     const proofs = bottles.map((b) => Number(b.proof)).filter(Boolean);
     return {
       total,
-      value,
+      spent,
       avg: averageScore(bottles),
       avgProof: proofs.length ? proofs.reduce((a, b) => a + b, 0) / proofs.length : null,
       ratedCount: rated.length,
@@ -157,6 +160,7 @@ export default function StatsPage() {
       status,
       buckets,
       distilleries,
+      merged: mergedDistilleries(bottles),
       top: sortBottles(rated, 'score', 'desc').slice(0, 5),
       recent: sortBottles(bottles, 'dateAdded', 'desc').slice(0, 5),
       favorites: bottles.filter((b) => b.favorite).length,
@@ -182,7 +186,8 @@ export default function StatsPage() {
         <>
           <div className="stat-tiles">
             <StatTile label="Total bottles" value={s.total} sub={`${s.favorites} favorites`} />
-            <StatTile label="Collection value" value={s.value} format={formatCurrency} sub="what you paid" />
+            <StatTile label="Total spent" value={s.spent.total.amount} format={formatCurrency} sub={priceNote(s.spent.total, 'all bottles')} />
+            <StatTile label="On the shelf" value={s.spent.shelf.amount} format={formatCurrency} sub={priceNote(s.spent.shelf, 'bottles not yet empty')} />
             <StatTile label="Average score" value={s.avg} format={(v) => v.toFixed(1)} sub={`${s.ratedCount} rated`} />
             <StatTile label="Average proof" value={s.avgProof} format={(v) => v.toFixed(1)} sub="across the shelf" />
           </div>
@@ -211,6 +216,12 @@ export default function StatsPage() {
                 Top distilleries
               </h2>
               <BarList rows={s.distilleries} total={s.total} />
+              {s.merged.length > 0 && (
+                <p className="stats-note">
+                  Counted together:{' '}
+                  {s.merged.map(([label, names]) => `${names.join(' = ')}`).join('; ')}
+                </p>
+              )}
             </section>
           </div>
 

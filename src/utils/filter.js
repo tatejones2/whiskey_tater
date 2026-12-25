@@ -1,3 +1,4 @@
+import { distilleryKey } from './distillery.js';
 import { isBlank } from './format.js';
 
 /**
@@ -62,7 +63,8 @@ export const PREDICATES = {
   q: (b, f) => matchesSearch(b, f.q),
   types: (b, f) => anyOf(f.types, b.type),
   statuses: (b, f) => anyOf(f.statuses, b.status),
-  distilleries: (b, f) => anyOf(f.distilleries, b.distillery),
+  // "Brown-Forman" also matches "Brown-Forman Distillery" (see distillery.js).
+  distilleries: (b, f) => f.distilleries.length === 0 || f.distilleries.some((d) => distilleryKey(d) === distilleryKey(b.distillery)),
   mashBills: (b, f) => {
     if (!f.mashBills.length || !mashBillApplies(f)) return true;
     if (b.type === 'Bourbon') return f.mashBills.includes(b.mashBill || 'Unknown');
