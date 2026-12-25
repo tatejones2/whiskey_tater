@@ -1091,9 +1091,18 @@
 .bottle-table .score-badge {
   vertical-align: middle;
 }
+.show-sm {
+  display: none;
+}
 @media (max-width: 700px) {
   .hide-sm {
     display: none;
+  }
+  .cell-sub.show-sm {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.78rem;
+    color: var(--text-soft);
   }
 }
 
@@ -1573,6 +1582,9 @@
   color: var(--teak);
   margin: 0;
   animation: rise-in 0.5s var(--ease) 0.1s both;
+}
+:root[data-theme='lounge'] .pour-result__kicker {
+  color: var(--mustard);
 }
 .pour-result__card {
   position: relative;

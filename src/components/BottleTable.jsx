@@ -58,6 +58,9 @@ export default function BottleTable({ bottles, sort, dir, onSort }) {
                   {b.favorite && <span className="fav-inline" aria-label="Favorite">★ </span>}
                   {b.name}
                 </Link>
+                <span className="cell-sub num show-sm">
+                  {[formatProof(b.proof), formatCurrency(b.price)].filter((x) => x && x !== '—').join(' · ')}
+                </span>
               </td>
               <td className="hide-sm">{b.distillery}</td>
               <td className="hide-sm">

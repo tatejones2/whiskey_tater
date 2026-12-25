@@ -2,7 +2,7 @@
 .hero {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: end;
   gap: 1.25rem 2rem;
   padding: 0.5rem 0 0.25rem;
@@ -22,6 +22,11 @@
 .hero__atom {
   right: 4%;
   top: -40px;
+}
+@media (min-width: 961px) {
+  .hero .page-title {
+    white-space: nowrap;
+  }
 }
 .hero--stats {
   grid-template-columns: 1fr;
