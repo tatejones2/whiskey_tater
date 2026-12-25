@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CORRUPT_KEY, KEY, PHOTO_A, PHOTO_B, PHOTO_MARKER, SAVE_FAILED, button, chooseImport, click, exportFile, failWrites, makeBeta,
-  makeBottle, openSite, pageText, raw, replaceCollection, setupBrowser, stored, teardownBrowser, type,
+  makeBottle, openSite, pageText, raw, replaceCollection, setupBrowser, stored, teardownBrowser, type, logPour,
 } from './app.jsx';
 
 beforeEach(setupBrowser);
@@ -40,28 +40,32 @@ describe('changes another tab saved a moment ago', () => {
     otherTabSaves([makeBottle(), makeBeta()]);
     const { text } = await exportFile(/Export JSON/);
 
-    expect(JSON.parse(text)).toEqual(stored());
+    expect(JSON.parse(text)).toEqual({ bottles: stored(), wishlist: [] });
     expect(dataSection()).toMatch(/No changes since/);
   });
 });
+
+/** The pour just logged adds a history entry; these tests are about the other fields. */
+const withoutPours = ({ pours, ...b }) => b;
 
 describe('repairing damaged records', () => {
   it('changes only the unusable fields', async () => {
     const good = { name: 'Test Single Barrel', subtype: '', score: 9.5, notes: ' spaced ', futureField: { kept: true } };
     await openSite('/bottle/test-alpha-2025', [makeBottle({ ...good, tags: 'One, Two', price: '$45', origin: { x: 1 } })]);
-    click(button(/Log a pour/));
+    logPour();
 
     const { origin, ...rest } = makeBottle({ ...good, tags: ['One', 'Two'], price: 45, fillLevel: 45 });
-    expect(stored()).toEqual([rest]);
+    expect(stored().map(withoutPours)).toEqual([rest]);
   });
 
   it('gives a duplicate a new id and nothing else, without taking a later bottle’s id', async () => {
     const twin = makeBottle({ score: 9.5 });
     const later = makeBottle({ id: 'test-alpha-2025-2', name: 'Later' });
     await openSite('/bottle/test-alpha-2025-2', [makeBottle(), twin, later]);
-    click(button(/Log a pour/));
+    logPour();
 
-    expect(stored()).toEqual([makeBottle(), { ...twin, id: 'test-alpha-2025-3' }, { ...later, fillLevel: 45 }]);
+    expect(stored().map(withoutPours)).toEqual([makeBottle(), { ...twin, id: 'test-alpha-2025-3' }, { ...later, fillLevel: 45 }]);
+    expect(stored()[2].pours).toHaveLength(1);
   });
 });
 
@@ -84,7 +88,7 @@ describe('a failed save', () => {
     window.localStorage.setItem(CORRUPT_KEY, 'an earlier damaged copy');
     await openSite('/bottle/test-alpha-2025', [makeBottle()]);
     failWrites();
-    click(button(/Log a pour/));
+    logPour();
 
     expect(document.querySelector('.storage-warning').textContent).toMatch(/full.*download the damaged data and then discard it/);
   });

@@ -3,6 +3,7 @@ import { useCollection } from '../hooks/useCollection.jsx';
 import { downloadFile, parseCSV, toCSV } from '../utils/csv.js';
 import { makeId, pluralize, todayISO } from '../utils/format.js';
 import { restorePhotos } from '../utils/photos.js';
+import { wishlistFrom } from '../utils/wishlist.js';
 import { ConfirmModal } from './Modal.jsx';
 import { useToast } from './Toast.jsx';
 
@@ -36,7 +37,8 @@ function mergeBottles(current, incoming) {
 
 /** Export / Import / Reset controls. */
 export default function DataMenu() {
-  const { bottles, latestBottles, replaceAll, resetToRepo, previewImport, markExported, backup, isCustomized } = useCollection();
+  const { cloud, bottles, latestBottles, latestWishlist, saveWishlist, replaceAll, resetToRepo, previewImport, markExported, backup, isCustomized } =
+    useCollection();
   const toast = useToast();
   const fileRef = useRef(null);
   const [pending, setPending] = useState(null); // { bottles, skipped, total, fileName }
@@ -46,7 +48,8 @@ export default function DataMenu() {
 
   const exportJSON = () => {
     const list = latestBottles();
-    downloadFile('bottles.json', `${JSON.stringify(list, null, 2)}\n`, 'application/json');
+    const file = { bottles: list, wishlist: latestWishlist() };
+    downloadFile('bottles.json', `${JSON.stringify(file, null, 2)}\n`, 'application/json');
     markExported(list);
     toast('Export started. Check that bottles.json arrived.');
   };
@@ -69,10 +72,16 @@ export default function DataMenu() {
         return;
       }
       setSaveError('');
-      setPending({ ...result, fileName: file.name });
+      setPending({ ...result, wishlist: wishlistFrom(data), fileName: file.name });
     } catch {
       setError(`Couldn't read ${file.name}. Is it valid JSON or CSV?`);
     }
+  };
+
+  /** The bottles are saved by now; a wishlist that fails to save is reported on its own. */
+  const importWishlist = (updater) => {
+    const result = saveWishlist(updater);
+    if (!result.ok) toast(`The wishlist in this file wasn’t saved: ${result.error}`, { tone: 'error' });
   };
 
   const doReplace = () => {
@@ -82,6 +91,7 @@ export default function DataMenu() {
       return;
     }
     toast(`Imported ${pending.bottles.length} bottles`);
+    if (pending.wishlist) importWishlist(() => pending.wishlist);
     setPending(null);
   };
   const doMerge = () => {
@@ -91,6 +101,7 @@ export default function DataMenu() {
       return;
     }
     toast(`Added ${pending.bottles.length} bottles`);
+    if (pending.wishlist) importWishlist((current) => [...current, ...pending.wishlist]);
     setPending(null);
   };
 
@@ -109,34 +120,44 @@ export default function DataMenu() {
         Your Data
       </h2>
       <p className="muted">
-        Changes save in this browser. Export <code>bottles.json</code> and commit it to the repo to update the live site.
-        {isCustomized ? ' You have local changes.' : ' Showing the repo data.'}
+        {cloud.enabled ? (
+          <>Changes save online, so they show on every device. Export JSON now and then as a backup you keep.</>
+        ) : (
+          <>
+            Changes save in this browser. Export <code>bottles.json</code> and commit it to the repo to update the live site.
+            {isCustomized ? ' You have local changes.' : ' Showing the repo data.'}
+          </>
+        )}
       </p>
       <div className="data-menu__actions">
         <button type="button" className="btn btn-primary" onClick={exportJSON}>
           ⤓ Export JSON
         </button>
-        <button type="button" className="btn btn-secondary" onClick={() => fileRef.current?.click()}>
-          ⤒ Import JSON / CSV
-        </button>
+        {cloud.canEdit && (
+          <button type="button" className="btn btn-secondary" onClick={() => fileRef.current?.click()}>
+            ⤒ Import JSON / CSV
+          </button>
+        )}
         <button type="button" className="btn btn-secondary" onClick={exportCSV}>
           ⤓ Export CSV
         </button>
-        <button
-          type="button"
-          className="btn btn-ghost"
-          onClick={() => {
-            setSaveError('');
-            setConfirmReset(true);
-          }}
-          disabled={!isCustomized}
-        >
-          ↺ Reset to repo data
-        </button>
+        {!cloud.enabled && (
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => {
+              setSaveError('');
+              setConfirmReset(true);
+            }}
+            disabled={!isCustomized}
+          >
+            ↺ Reset to repo data
+          </button>
+        )}
         <input ref={fileRef} type="file" accept=".json,.csv,application/json,text/csv" hidden onChange={onFile} />
       </div>
       <p className="muted data-menu__note">
-        JSON is the full backup, uploaded photos included. A CSV leaves uploaded photos out.
+        JSON is the full backup: bottles, pour history, wishlist and uploaded photos. A CSV leaves uploaded photos out.
       </p>
       <BackupStatus backup={backup} isCustomized={isCustomized} />
       {error && (
@@ -166,6 +187,12 @@ export default function DataMenu() {
                 </li>
               ))}
             </ul>
+            {pending.wishlist && (
+              <p>
+                Its wishlist of {pluralize(pending.wishlist.length, 'item')} will replace your current wishlist (or be added to it, if you add
+                the bottles instead).
+              </p>
+            )}
             {pending.skipped > 0 && <p className="muted">{pending.skipped} records were skipped because they had no name.</p>}
             {photos.kept > 0 && (
               <p>

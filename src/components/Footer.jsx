@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { SITE_TITLE } from '../config.js';
+import CloudStatus from './CloudStatus.jsx';
 import Starburst from './decor/Starburst.jsx';
 
 export default function Footer() {
@@ -18,6 +19,7 @@ export default function Footer() {
           <Link to="/stats#data">Import / Export data</Link>
         </nav>
         <p className="site-footer__note">Sip slowly. Drink responsibly.</p>
+        <CloudStatus />
       </div>
     </footer>
   );

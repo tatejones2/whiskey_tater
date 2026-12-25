@@ -12,6 +12,7 @@ import CollectionPage from './pages/CollectionPage.jsx';
 import EditBottlePage from './pages/EditBottlePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import StatsPage from './pages/StatsPage.jsx';
+import WishlistPage from './pages/WishlistPage.jsx';
 import { downloadFile } from './utils/csv.js';
 import { pluralize } from './utils/format.js';
 
@@ -145,6 +146,7 @@ function Shell() {
             <Route path="/bottle/:id/edit" element={<EditBottlePage />} />
             <Route path="/add" element={<AddBottlePage />} />
             <Route path="/stats" element={<StatsPage />} />
+            <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </div>

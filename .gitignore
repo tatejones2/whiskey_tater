@@ -14,3 +14,8 @@ coverage
 /whiskey-tater*.txt
 /whiskeyCollection*
 /*.csv
+
+# Firebase settings. .env holds keys for this machine only; .env.example shows the names.
+.env
+.env.*
+!.env.example

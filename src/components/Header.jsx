@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { SITE_TITLE } from '../config.js';
+import { useCollection } from '../hooks/useCollection.jsx';
 import { useTheme } from '../hooks/useTheme.js';
 import Atom from './decor/Atom.jsx';
 import Boomerang from './decor/Boomerang.jsx';
@@ -10,6 +11,7 @@ import PourTonight from './PourTonight.jsx';
 export default function Header() {
   const [theme, toggleTheme] = useTheme();
   const [pourOpen, setPourOpen] = useState(false);
+  const { cloud } = useCollection();
 
   return (
     <header className="site-header">
@@ -39,12 +41,17 @@ export default function Header() {
           <NavLink to="/stats" className="nav-link">
             Stats
           </NavLink>
+          <NavLink to="/wishlist" className="nav-link">
+            Wishlist
+          </NavLink>
           <button type="button" className="nav-link nav-link--btn pour-btn" onClick={() => setPourOpen(true)}>
             <span aria-hidden="true" className="pour-btn__icon">
               ✦
             </span>
             Pour Tonight
           </button>
+        </nav>
+        <div className="header-actions">
           <button
             type="button"
             className="icon-btn theme-btn"
@@ -65,10 +72,12 @@ export default function Header() {
               </svg>
             )}
           </button>
-          <NavLink to="/add" className="btn btn-primary btn-add">
-            <span aria-hidden="true">+</span> Add Bottle
-          </NavLink>
-        </nav>
+          {cloud.canEdit && (
+            <NavLink to="/add" className="btn btn-primary btn-add">
+              <span aria-hidden="true">+</span> Add Bottle
+            </NavLink>
+          )}
+        </div>
       </div>
       <PourTonight open={pourOpen} onClose={() => setPourOpen(false)} />
     </header>

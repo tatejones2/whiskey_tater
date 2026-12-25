@@ -150,3 +150,16 @@ export function lastDownload() {
     reader.readAsText(blob);
   });
 }
+
+/** Log a pour on the bottle page: opens the dialog (unless it's still open) and confirms it. */
+export function logPour(note) {
+  const named = { name: /Log a pour|How full/ };
+  const openDialog = () => screen.queryAllByRole('dialog', named).find((d) => !d.closest('.is-closing'));
+  let dialog = openDialog();
+  if (!dialog) {
+    click(button(/Log a pour/));
+    dialog = openDialog();
+  }
+  if (note) fireEvent.change(within(dialog).getByLabelText(/Note/), { target: { value: note } });
+  click(within(dialog).getByRole('button', { name: 'Log the pour' }));
+}
